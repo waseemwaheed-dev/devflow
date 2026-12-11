@@ -1,0 +1,55 @@
+# Dependencies
+node_modules/
+
+# Builds / output
+dist/
+build/
+coverage/
+*.tsbuildinfo
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+# Server local artifacts
+server/dev-mail/
+server/uploads/
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Vite
+client/dist/
+
+# Test / cache
+.cache/
+.turbo/
+.vitest/
+
+# OS
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Editors / IDEs
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+*.sw?
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+
+# Deploy / local tooling
+.vercel/
+.claude/
+*.local

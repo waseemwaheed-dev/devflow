@@ -1,0 +1,215 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --color-brand-50: #eef2ff;
+  --color-brand-100: #e0e7ff;
+  --color-brand-500: #6366f1;
+  --color-brand-600: #4f46e5;
+  --color-brand-700: #4338ca;
+
+  /* Chart series */
+  --color-series-1: #257de0;
+  --color-series-2: #f47230;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  @apply bg-slate-50 text-slate-900 antialiased;
+}
+
+@utility btn {
+  @apply inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50;
+}
+@utility btn-primary {
+  @apply btn bg-brand-600 text-white hover:bg-brand-700;
+}
+@utility btn-secondary {
+  @apply btn border border-slate-200 bg-white text-slate-700 hover:bg-slate-50;
+}
+@utility btn-ghost {
+  @apply btn text-slate-600 hover:bg-slate-100;
+}
+@utility btn-danger {
+  @apply btn bg-red-600 text-white hover:bg-red-700;
+}
+@utility input {
+  @apply block w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm placeholder:text-slate-400 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20 disabled:bg-slate-50;
+}
+@utility label {
+  @apply mb-1.5 block text-sm font-medium text-slate-700;
+}
+@utility card {
+  @apply rounded-xl border border-slate-200 bg-white shadow-sm;
+}
+
+/* ── Welcome screen (after sign-up) ─────────────────────────────────────────── */
+.welcome-confetti > span {
+  position: absolute;
+  top: -16px;
+  opacity: 0;
+  animation: welcome-fall 2.8s cubic-bezier(0.25, 0.6, 0.4, 1) 1 forwards;
+}
+@keyframes welcome-fall {
+  0% { transform: translateY(0) rotate(0deg); opacity: 0; }
+  10% { opacity: 1; }
+  100% { transform: translateY(105vh) rotate(540deg); opacity: 0; }
+}
+.welcome-pop { animation: welcome-pop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+@keyframes welcome-pop {
+  from { transform: scale(0.4); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+.welcome-check {
+  stroke-dasharray: 24;
+  stroke-dashoffset: 24;
+  animation: welcome-draw 0.45s ease-out 0.35s forwards;
+}
+@keyframes welcome-draw { to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .welcome-confetti { display: none; }
+  .welcome-pop { animation: none; }
+  .welcome-check { animation: none; stroke-dashoffset: 0; }
+}
+
+/* ── Profile photos and initials ─────────────────────────────────────────────
+   A ring in the surface colour (--color-white is the card colour in dark mode too),
+   then a hairline and a soft shadow, so light photos never blend into the page and
+   overlapping avatars stay separated. */
+:root {
+  --avatar-edge: rgb(15 23 42 / 0.12);
+  --avatar-shadow: rgb(15 23 42 / 0.16);
+}
+html.dark {
+  --avatar-edge: rgb(255 255 255 / 0.16);
+  --avatar-shadow: rgb(0 0 0 / 0.55);
+}
+.avatar-ring-sm {
+  box-shadow: 0 0 0 1.5px var(--color-white), 0 0 0 2.5px var(--avatar-edge), 0 1px 3px var(--avatar-shadow);
+}
+.avatar-ring {
+  box-shadow: 0 0 0 2px var(--color-white), 0 0 0 3px var(--avatar-edge), 0 2px 5px var(--avatar-shadow);
+}
+.avatar-ring-xl {
+  box-shadow: 0 0 0 4px var(--color-white), 0 0 0 5px var(--avatar-edge), 0 8px 22px var(--avatar-shadow);
+}
+
+/* ── Dark theme ─────────────────────────────────────────────────────────────
+   Toggled by `html.dark` (see src/lib/theme.ts). Instead of adding dark: variants
+   everywhere, the palette variables the app already uses are swapped: white becomes
+   the card surface, the slate scale is inverted, and light tints become dark tints. */
+html.dark {
+  color-scheme: dark;
+  --color-white: #151922;
+  --color-slate-50: #0d1016;
+  --color-slate-100: #1c212b;
+  --color-slate-200: #2a303c;
+  --color-slate-300: #3a4250;
+  --color-slate-400: #7a8597;
+  --color-slate-500: #98a2b3;
+  --color-slate-600: #b4bcc9;
+  --color-slate-700: #cfd5df;
+  --color-slate-800: #e4e8ee;
+  --color-slate-900: #f1f4f8;
+  --color-slate-950: #f8fafc;
+  --color-brand-50: #1e1b4b;
+  --color-brand-100: #272463;
+  --color-brand-700: #a5b4fc;
+  /* The redesigned screens use Tailwind's indigo tints directly; darken them the same way. */
+  --color-indigo-50: #1e1b4b;
+  --color-indigo-100: #272463;
+  --color-indigo-700: #a5b4fc;
+  --color-indigo-800: #c7d2fe;
+  --color-indigo-950: #e0e7ff;
+  --color-green-700: #86efac;
+  --color-green-50: #052e16;
+  --color-green-800: #bbf7d0;
+  --color-amber-800: #fcd34d;
+  --color-red-50: #2a1416;
+  --color-red-200: #5b2328;
+  --color-red-700: #fca5a5;
+  --color-red-800: #fecaca; /* danger-box text on the dark red-50 tint */
+  --color-orange-50: #2a1a10;
+  --color-orange-700: #fdba74;
+  --color-amber-50: #29200d;
+  --color-amber-700: #fcd34d;
+  --color-sky-50: #0d2230;
+  --color-sky-700: #7dd3fc;
+  --color-emerald-50: #0c2219;
+  --color-emerald-700: #6ee7b7;
+  --color-violet-50: #1f1736;
+  --color-violet-700: #c4b5fd;
+}
+/* White text must stay white on coloured buttons, badges and avatars. */
+html.dark .text-white,
+html.dark .btn-primary,
+html.dark .btn-danger {
+  color: #fff;
+}
+/* indigo-600 is a button/bar fill as well as a link colour, so only its use as TEXT is lightened:
+   dark indigo text on the dark card surface is hard to read. */
+html.dark .text-indigo-600,
+html.dark .text-brand-600 {
+  color: #a5b4fc;
+}
+/* The modal backdrop and solid dark chips are built from slate-900, which is light in dark mode. */
+html.dark .bg-slate-900\/40 {
+  background-color: rgb(0 0 0 / 0.6);
+}
+html.dark .bg-slate-900.text-white {
+  background-color: var(--color-brand-600);
+}
+
+/* Areas drawn on a background that is dark in BOTH themes (the sign-in/register backdrop, its
+   floating preview cards and the register hero) were designed with light tints such as
+   indigo-100 and red-200. The dark palette above would darken those tints into the background,
+   so inside .keep-light every swapped colour goes back to Tailwind's normal value. */
+html.dark .keep-light {
+  color-scheme: light;
+  --color-white: #fff;
+  --color-slate-50: oklch(98.4% 0.003 247.858);
+  --color-slate-100: oklch(96.8% 0.007 247.896);
+  --color-slate-200: oklch(92.9% 0.013 255.508);
+  --color-slate-300: oklch(86.9% 0.022 252.894);
+  --color-slate-400: oklch(70.4% 0.04 256.788);
+  --color-slate-500: oklch(55.4% 0.046 257.417);
+  --color-slate-600: oklch(44.6% 0.043 257.281);
+  --color-slate-700: oklch(37.2% 0.044 257.287);
+  --color-slate-800: oklch(27.9% 0.041 260.031);
+  --color-slate-900: oklch(20.8% 0.042 265.755);
+  --color-slate-950: oklch(12.9% 0.042 264.695);
+  --color-brand-50: #eef2ff;
+  --color-brand-100: #e0e7ff;
+  --color-brand-700: #4338ca;
+  --color-indigo-50: oklch(96.2% 0.018 272.314);
+  --color-indigo-100: oklch(93% 0.034 272.788);
+  --color-indigo-700: oklch(45.7% 0.24 277.023);
+  --color-indigo-800: oklch(39.8% 0.195 277.366);
+  --color-indigo-950: oklch(25.7% 0.09 281.288);
+  --color-green-50: oklch(98.2% 0.018 155.826);
+  --color-green-700: oklch(52.7% 0.154 150.069);
+  --color-green-800: oklch(44.8% 0.119 151.328);
+  --color-amber-50: oklch(98.7% 0.022 95.277);
+  --color-amber-700: oklch(55.5% 0.163 48.998);
+  --color-amber-800: oklch(47.3% 0.137 46.201);
+  --color-red-50: oklch(97.1% 0.013 17.38);
+  --color-red-200: oklch(88.5% 0.062 18.334);
+  --color-red-700: oklch(50.5% 0.213 27.518);
+  --color-red-800: oklch(44.4% 0.177 26.899);
+  --color-orange-50: oklch(98% 0.016 73.684);
+  --color-orange-700: oklch(55.3% 0.195 38.402);
+  --color-sky-50: oklch(97.7% 0.013 236.62);
+  --color-sky-700: oklch(50% 0.134 242.749);
+  --color-emerald-50: oklch(97.9% 0.021 166.113);
+  --color-emerald-700: oklch(50.8% 0.118 165.612);
+  --color-violet-50: oklch(96.9% 0.016 293.756);
+  --color-violet-700: oklch(49.1% 0.27 292.581);
+}
+html.dark .keep-light .text-indigo-600 {
+  color: var(--color-indigo-600);
+}

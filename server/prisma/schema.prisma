@@ -1,0 +1,327 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+// MongoDB must run as a replica set: Prisma uses transactions for nested writes,
+// task ordering and per-project task counters. See docker-compose.yml.
+datasource db {
+  provider = "mongodb"
+  url      = env("DATABASE_URL")
+}
+
+/// Two roles. OWNER is shown as "Admin" in the app: full control of the organization.
+/// MEMBER works on tasks. (ADMIN and VIEWER were removed; see prisma/migrate-roles.ts.)
+enum Role {
+  OWNER
+  MEMBER
+}
+
+enum Priority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+enum AuthProvider {
+  GOOGLE
+  GITHUB
+}
+
+model User {
+  id           String   @id @default(auto()) @map("_id") @db.ObjectId
+  email        String   @unique
+  name         String
+  passwordHash String?
+  avatarUrl    String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  accounts        OAuthAccount[]
+  refreshTokens   RefreshToken[]
+  memberships     Membership[]
+  assignedTasks   Task[]         @relation("TaskAssignee")
+  reportedTasks   Task[]         @relation("TaskReporter")
+  comments        Comment[]
+  attachments     Attachment[]
+  notifications   Notification[]
+  activities      ActivityLog[]
+  createdProjects Project[]
+  sentInvitations Invitation[]
+}
+
+model OAuthAccount {
+  id                String       @id @default(auto()) @map("_id") @db.ObjectId
+  provider          AuthProvider
+  providerAccountId String
+  userId            String       @db.ObjectId
+  user              User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt         DateTime     @default(now())
+
+  @@unique([provider, providerAccountId])
+}
+
+model RefreshToken {
+  id        String    @id @default(auto()) @map("_id") @db.ObjectId
+  tokenHash String    @unique
+  userId    String    @db.ObjectId
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  revokedAt DateTime?
+  /// Set when the token was swapped for a new one (not on sign-out), for the reuse grace period.
+  rotatedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+}
+
+model Organization {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  name      String
+  slug      String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  memberships    Membership[]
+  workspaces     Workspace[]
+  projects       Project[]
+  invitations    Invitation[]
+  activities     ActivityLog[]
+  removedMembers RemovedMember[]
+}
+
+model Membership {
+  id          String       @id @default(auto()) @map("_id") @db.ObjectId
+  userId      String       @db.ObjectId
+  orgId       String       @db.ObjectId
+  /// Project access for Members (Admins always see every project): true = every project, including
+  /// future ones; false = only the projects in projectIds.
+  allProjects Boolean      @default(true)
+  projectIds  String[]     @db.ObjectId
+  role        Role         @default(MEMBER)
+  createdAt   DateTime     @default(now())
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  org         Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, orgId])
+  @@index([orgId])
+}
+
+model Invitation {
+  id          String       @id @default(auto()) @map("_id") @db.ObjectId
+  orgId       String       @db.ObjectId
+  email       String
+  role        Role         @default(MEMBER)
+  /// Copied onto the membership when the invitation is accepted.
+  allProjects Boolean      @default(true)
+  projectIds  String[]     @db.ObjectId
+  token       String       @unique
+  invitedById String       @db.ObjectId
+  expiresAt   DateTime
+  acceptedAt  DateTime?
+  createdAt   DateTime     @default(now())
+  org         Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  invitedBy   User         @relation(fields: [invitedById], references: [id], onDelete: Cascade)
+
+  @@index([orgId])
+}
+
+model Workspace {
+  id          String       @id @default(auto()) @map("_id") @db.ObjectId
+  orgId       String       @db.ObjectId
+  name        String
+  description String?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  org         Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  projects    Project[]
+
+  @@index([orgId])
+}
+
+model Project {
+  id          String        @id @default(auto()) @map("_id") @db.ObjectId
+  orgId       String        @db.ObjectId
+  workspaceId String        @db.ObjectId
+  name        String
+  key         String
+  description String?
+  color       String        @default("#6366f1")
+  taskCounter Int           @default(0)
+  createdById String        @db.ObjectId
+  archivedAt  DateTime?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  org         Organization  @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  workspace   Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  createdBy   User          @relation(fields: [createdById], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  columns     BoardColumn[]
+  tasks       Task[]
+  activities  ActivityLog[]
+
+  @@unique([orgId, key])
+  @@index([workspaceId])
+}
+
+model BoardColumn {
+  id        String  @id @default(auto()) @map("_id") @db.ObjectId
+  projectId String  @db.ObjectId
+  name      String
+  position  Float
+  isDone    Boolean @default(false)
+  wipLimit  Int?
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  tasks     Task[]
+
+  @@index([projectId, position])
+}
+
+model Task {
+  id          String        @id @default(auto()) @map("_id") @db.ObjectId
+  projectId   String        @db.ObjectId
+  columnId    String        @db.ObjectId
+  number      Int
+  title       String
+  description String        @default("")
+  priority    Priority      @default(MEDIUM)
+  dueDate     DateTime?
+  position    Float
+  assigneeId  String?       @db.ObjectId
+  reporterId  String        @db.ObjectId
+  completedAt DateTime?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  project     Project       @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  column      BoardColumn   @relation(fields: [columnId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  assignee    User?         @relation("TaskAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  reporter    User          @relation("TaskReporter", fields: [reporterId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  comments    Comment[]
+  attachments Attachment[]
+  activities  ActivityLog[]
+
+  @@unique([projectId, number])
+  @@index([columnId, position])
+  @@index([assigneeId])
+}
+
+model Comment {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  taskId    String   @db.ObjectId
+  authorId  String   @db.ObjectId
+  body      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  task      Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  author    User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@index([taskId, createdAt])
+}
+
+model Attachment {
+  id         String   @id @default(auto()) @map("_id") @db.ObjectId
+  taskId     String   @db.ObjectId
+  uploaderId String   @db.ObjectId
+  fileName   String
+  mimeType   String
+  size       Int
+  storageKey String   @unique
+  createdAt  DateTime @default(now())
+  task       Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  uploader   User     @relation(fields: [uploaderId], references: [id], onDelete: Cascade)
+
+  @@index([taskId])
+}
+
+model Notification {
+  id        String    @id @default(auto()) @map("_id") @db.ObjectId
+  userId    String    @db.ObjectId
+  type      String
+  title     String
+  body      String?
+  link      String?
+  // Plain index, not unique: MongoDB unique indexes treat every missing value as a duplicate.
+  dedupeKey String?
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([dedupeKey])
+}
+
+model ActivityLog {
+  id         String       @id @default(auto()) @map("_id") @db.ObjectId
+  orgId      String       @db.ObjectId
+  projectId  String?      @db.ObjectId
+  taskId     String?      @db.ObjectId
+  actorId    String?      @db.ObjectId
+  action     String
+  entityType String
+  entityId   String
+  metadata   Json?
+  createdAt  DateTime     @default(now())
+  org        Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  project    Project?     @relation(fields: [projectId], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  task       Task?        @relation(fields: [taskId], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  actor      User?        @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([orgId, createdAt])
+  @@index([projectId, createdAt])
+  @@index([taskId, createdAt])
+}
+
+enum RemovalKind {
+  REMOVED
+  LEFT
+}
+
+/// History of people who were removed from (or left) an organization, for the Members page "Removed" tab.
+/// Names and emails are copied in so the row still reads correctly if the user renames or deletes their
+/// account; userId and removedById are kept without a relation for the same reason.
+model RemovedMember {
+  id            String       @id @default(auto()) @map("_id") @db.ObjectId
+  orgId         String       @db.ObjectId
+  userId        String       @db.ObjectId
+  name          String
+  email         String
+  role          Role         @default(MEMBER)
+  allProjects   Boolean      @default(true)
+  projectIds    String[]     @db.ObjectId
+  joinedAt      DateTime?
+  removedAt     DateTime     @default(now())
+  removedById   String?      @db.ObjectId
+  removedByName String?
+  /// Optional reason written by the Admin who removed them. Only Admins can read it.
+  note          String?
+  kind          RemovalKind  @default(REMOVED)
+  /// Set when the person accepts a new invitation to the same organization.
+  rejoinedAt    DateTime?
+  org           Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+
+  @@index([orgId, removedAt])
+  @@index([orgId, email])
+}
+
+/// Profile photos, stored in the database (not on disk). Served at /api/avatars/<id>.
+model Avatar {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId    String   @db.ObjectId
+  /// Full link to the photo, for reference (the app itself uses the user's avatarUrl path).
+  url       String?
+  mimeType  String
+  size      Int
+  data      Bytes
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+/// Contents of task attachments, split into chunks (a MongoDB document is capped at 16 MB).
+model FileChunk {
+  id    String @id @default(auto()) @map("_id") @db.ObjectId
+  key   String
+  index Int
+  data  Bytes
+
+  @@unique([key, index])
+}
